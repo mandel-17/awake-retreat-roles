@@ -60,8 +60,9 @@
     background:var(--accent-soft); border:1px solid #eeceb2; border-radius:10px;
     padding:8px 14px; font-size:13px; color:#8a4a1d;
   }
-  .dirty-note.show{display:flex}
-  .dirty-note button{margin-left:auto; border:none; background:none; color:#8a4a1d; font-weight:700; font-size:12.5px; text-decoration:underline}
+  .dirty-note.show{display:flex; flex-wrap:wrap}
+  .dirty-note button{border:none; background:none; color:#8a4a1d; font-weight:700; font-size:12.5px; text-decoration:underline}
+  .dirty-note #publishBtn{margin-left:auto}
 
   /* ── schedule view ── */
   .day{margin-bottom:34px}
@@ -224,7 +225,8 @@
 
 <main>
   <div class="dirty-note" id="dirtyNote">
-    ✏️ 이 브라우저에서 수정된 버전을 보고 있어요. 수정 내용은 본인에게만 보입니다 — 확정하려면 내보내기로 공유해 주세요.
+    ✏️ 이 브라우저에서 수정된 버전을 보고 있어요. 아직 본인에게만 보입니다.
+    <button id="publishBtn">🚀 모두에게 반영</button>
     <button id="resetBtn">원본으로 되돌리기</button>
   </div>
   <section class="view" id="view-schedule"></section>
@@ -362,12 +364,18 @@ const DEFAULT_TASKS = [
 ];
 
 const LS_KEY = 'qt-retreat-roles-v1';
+const TOKEN_KEY = 'qt-retreat-gh-token';
+const DATA_API = 'https://api.github.com/repos/mandel-17/awake-retreat-roles/contents/data.json';
 let tasks, isDirty = false;
 
-function load(){
+async function load(){
   try{
     const raw = localStorage.getItem(LS_KEY);
     if(raw){ tasks = JSON.parse(raw); isDirty = true; return; }
+  }catch(e){}
+  try{
+    const res = await fetch('data.json?ts=' + Date.now(), {cache:'no-store'});
+    if(res.ok){ tasks = await res.json(); isDirty = false; return; }
   }catch(e){}
   tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
   isDirty = false;
@@ -584,12 +592,53 @@ document.querySelector('main').addEventListener('click', e => {
   if(add) openTaskDlg(null, +add.dataset.addDay, add.dataset.addAct);
 });
 
-document.getElementById('resetBtn').addEventListener('click', () => {
+document.getElementById('resetBtn').addEventListener('click', async () => {
   if(!confirm('수정 내용을 모두 버리고 원본으로 되돌릴까요?')) return;
   localStorage.removeItem(LS_KEY);
-  load();
+  await load();
   render();
 });
+
+/* ── 모두에게 반영 (GitHub push) ── */
+async function publish(){
+  let token = localStorage.getItem(TOKEN_KEY);
+  if(!token){
+    token = prompt('처음 한 번만 팀 공용 GitHub 토큰을 입력해 주세요.\n(이후 이 브라우저에 저장됩니다)');
+    if(!token || !token.trim()) return;
+    token = token.trim();
+    localStorage.setItem(TOKEN_KEY, token);
+  }
+  const btn = document.getElementById('publishBtn');
+  btn.disabled = true; btn.textContent = '반영 중…';
+  const headers = {Authorization:'Bearer ' + token, Accept:'application/vnd.github+json'};
+  try{
+    let sha;
+    const cur = await fetch(DATA_API, {headers});
+    if(cur.ok) sha = (await cur.json()).sha;
+    else if(cur.status !== 404) throw cur.status;
+    const body = {
+      message: 'chore: 역할 분담 수정 (웹에서 반영)',
+      content: btoa(unescape(encodeURIComponent(JSON.stringify(tasks, null, 1) + '\n'))),
+    };
+    if(sha) body.sha = sha;
+    const put = await fetch(DATA_API, {method:'PUT', headers, body:JSON.stringify(body)});
+    if(!put.ok) throw put.status;
+    localStorage.removeItem(LS_KEY);
+    isDirty = false;
+    render();
+    alert('반영 완료! 1분 안에 모두에게 보여요. (각자 새로고침 필요)');
+  }catch(status){
+    if(status === 401 || status === 403){
+      localStorage.removeItem(TOKEN_KEY);
+      alert('토큰이 유효하지 않아요. 다시 시도하면 토큰을 새로 입력할 수 있어요.');
+    }else{
+      alert('반영에 실패했어요 (' + status + '). 잠시 후 다시 시도해 주세요.');
+    }
+  }finally{
+    btn.disabled = false; btn.textContent = '🚀 모두에게 반영';
+  }
+}
+document.getElementById('publishBtn').addEventListener('click', publish);
 
 /* ── export / import ── */
 const jsonDlg = document.getElementById('jsonDlg');
@@ -641,8 +690,7 @@ document.getElementById('jsonAction').addEventListener('click', () => {
 });
 
 buildAssignChips();
-load();
-render();
+load().then(render);
 </script>
 
 </body>
