@@ -81,6 +81,11 @@
     background:#fbfaf7;
   }
   .act-name{font-weight:800; font-size:14.5px}
+  .act-time{
+    font-size:12px; color:var(--muted); background:#f1efe9; border-radius:6px;
+    padding:2px 8px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap;
+  }
+  .act-time::before{content:"🕐 "; font-size:10.5px}
   .add-btn{
     display:none; margin-left:auto; border:1px dashed #cfccc2; background:none;
     color:var(--muted); border-radius:7px; padding:2px 9px; font-size:12px; font-weight:600;
@@ -224,7 +229,7 @@
   </div>
   <section class="view" id="view-schedule"></section>
   <section class="view" id="view-people" hidden></section>
-  <p class="legend">★ 메인 담당 · 편집 내용은 이 브라우저에만 저장됩니다</p>
+  <p class="legend">★ 메인 담당 · 시간은 일정표 기준 예상(변동 가능) · 편집 내용은 이 브라우저에만 저장됩니다</p>
 </main>
 
 <dialog id="taskDlg">
@@ -250,6 +255,10 @@
       <input id="fTask" required autocomplete="off">
     </div>
     <div class="field-row">
+      <div class="field">
+        <label for="fTime">시간</label>
+        <input id="fTime" autocomplete="off" placeholder="예: 19:00 ~ 19:30">
+      </div>
       <div class="field">
         <label for="fLoc">장소</label>
         <input id="fLoc" autocomplete="off">
@@ -306,50 +315,50 @@ const PEOPLE = [
 ];
 const DAYS = {1:'7/16 (목)', 2:'7/17 (금)', 3:'7/18 (토)'};
 
-// a: 담당자 배열, '*' 접두 = 메인 담당. e: '다같이' | '나머지' (전원 참여)
+// a: 담당자 배열, '*' 접두 = 메인 담당. e: '다같이' | '나머지' (전원 참여). time: 시간표 기준 예상 시간
 const DEFAULT_TASKS = [
-  {d:1, act:'사전준비', task:'숙소 실사', a:[]},
-  {d:1, act:'사전준비', task:'분리수거 설치', a:[]},
-  {d:1, act:'사전준비', task:'방호수 부착', a:[]},
-  {d:1, act:'사전준비', task:'데코 마무리', a:[]},
-  {d:1, act:'접수 안내', task:'명단 확인 및 조 안내', a:['예진'], loc:'세미나실'},
-  {d:1, act:'접수 안내', task:'이메일 확인 및 앱 가이드', a:['영현']},
-  {d:1, act:'접수 안내', task:'키트 및 이름표 배부', a:['혜린']},
-  {d:1, act:'접수 안내', task:'티셔츠 배부', a:['하경']},
-  {d:1, act:'접수 안내', task:'기도 제목 받기 및 조별 배치', a:['상윤']},
-  {d:1, act:'아이스브레이킹', task:'활동 진행', a:['*영현'], loc:'세미나실'},
-  {d:1, act:'아이스브레이킹', task:'활동 보조', a:[], e:'나머지'},
-  {d:1, act:'집회', task:'후발대 접수', a:['*지연','선호','샘'], loc:'세미나실', note:'상황에 따라 바로 집회 참여'},
-  {d:1, act:'집회', task:'예배 참여', a:[], e:'다같이', loc:'본당'},
-  {d:1, act:'교제 및 나눔', task:'야식 준비', a:['*예진','혜린','샘','선호'], loc:'식당'},
-  {d:1, act:'교제 및 나눔', task:'이동 안내', a:['*상윤','영현','지연','하경'], loc:'본당'},
-  {d:1, act:'교제 및 나눔', task:'자리 정리', a:[], e:'다같이', loc:'식당'},
-  {d:2, act:'아침 식사', task:'식사 안내', a:['*상윤'], loc:'세미나실'},
-  {d:2, act:'QT', task:'진행', a:['*선호'], loc:'세미나실'},
-  {d:2, act:'QT', task:'QT 참여', a:[], e:'다같이'},
-  {d:2, act:'Awake Talk Quest', task:'활동 진행', a:['*영현'], loc:'세미나실'},
-  {d:2, act:'Awake Talk Quest', task:'보조 및 참여', a:['하경','혜린','선호'], loc:'세미나실'},
-  {d:2, act:'Awake Talk Quest', task:'얼음 원정대', a:['*지연','예진','샘','상윤'], loc:'외부', note:'빙수 재료 미리 못 살 경우 출발'},
-  {d:2, act:'Awake Together', task:'오프닝 진행', a:['*영현'], loc:'세미나실'},
-  {d:2, act:'Awake Together', task:'슈퍼 바이블 퀘스트', a:['하경'], loc:'소망의집 201호'},
-  {d:2, act:'Awake Together', task:"어둠을 '깨'는 빛의 컬링", a:['선호'], loc:'소망의집 202호'},
-  {d:2, act:'Awake Together', task:'잘잘잘', a:['영현'], loc:'세미나실'},
-  {d:2, act:'Awake Together', task:'욕망을 깨는 왈츠', a:['혜린'], loc:'본당'},
-  {d:2, act:'Awake Together', task:'발씻죄씻', a:['상윤'], loc:'식당앞'},
-  {d:2, act:'Awake Together', task:'타임키퍼 및 다음 활동 준비', a:['지연','예진','샘'], loc:'식당'},
-  {d:2, act:'Sweet Break & Quest', task:'결과 및 미션 안내', a:['*선호','영현','하경','혜린'], loc:'본당'},
-  {d:2, act:'Sweet Break & Quest', task:'빙수 제작 및 배부', a:['*상윤','예진','지연','샘'], loc:'식당'},
-  {d:2, act:'휴식', task:'이전 활동 정리', a:[], e:'다같이', loc:'식당'},
-  {d:2, act:'휴식', task:'휴식', a:[], e:'다같이'},
-  {d:2, act:'저녁 식사', task:'식사 안내', a:['*상윤']},
-  {d:2, act:'집회', task:'예배 참여', a:[], e:'다같이', loc:'본당'},
-  {d:2, act:'집회', task:'야식 받기', a:['*하경','혜린','선호','상윤'], loc:'식당'},
-  {d:2, act:'교제 및 나눔', task:'야식 제공', a:[], e:'다같이', loc:'식당'},
-  {d:3, act:'QT', task:'진행', a:['상윤'], loc:'세미나실'},
-  {d:3, act:'아점식사', task:'식사 안내', a:['상윤']},
-  {d:3, act:'아점식사', task:'김밥 원정대', a:['영현','예진','하경'], loc:'외부'},
-  {d:3, act:'닫는예배', task:'청소 준비', a:[], e:'다같이'},
-  {d:3, act:'청소', task:'청소', a:[], e:'다같이'},
+  {d:1, act:'사전준비', task:'숙소 실사', a:[], time:'도착 후 ~ 19:00'},
+  {d:1, act:'사전준비', task:'분리수거 설치', a:[], time:'도착 후 ~ 19:00'},
+  {d:1, act:'사전준비', task:'방호수 부착', a:[], time:'도착 후 ~ 19:00'},
+  {d:1, act:'사전준비', task:'데코 마무리', a:[], time:'도착 후 ~ 19:00'},
+  {d:1, act:'접수 안내', task:'명단 확인 및 조 안내', a:['예진'], loc:'세미나실', time:'19:00 ~ 19:30'},
+  {d:1, act:'접수 안내', task:'이메일 확인 및 앱 가이드', a:['영현'], time:'19:00 ~ 19:30'},
+  {d:1, act:'접수 안내', task:'키트 및 이름표 배부', a:['혜린'], time:'19:00 ~ 19:30'},
+  {d:1, act:'접수 안내', task:'티셔츠 배부', a:['하경'], time:'19:00 ~ 19:30'},
+  {d:1, act:'접수 안내', task:'기도 제목 받기 및 조별 배치', a:['상윤'], time:'19:00 ~ 19:30'},
+  {d:1, act:'아이스브레이킹', task:'활동 진행', a:['*영현'], loc:'세미나실', time:'19:30 ~ 22:00'},
+  {d:1, act:'아이스브레이킹', task:'활동 보조', a:[], e:'나머지', time:'19:30 ~ 22:00'},
+  {d:1, act:'집회', task:'후발대 접수', a:['*지연','선호','샘'], loc:'세미나실', note:'상황에 따라 바로 집회 참여', time:'22:00 ~ 24:00'},
+  {d:1, act:'집회', task:'예배 참여', a:[], e:'다같이', loc:'본당', time:'22:00 ~ 24:00'},
+  {d:1, act:'교제 및 나눔', task:'야식 준비', a:['*예진','혜린','샘','선호'], loc:'식당', time:'24:00 ~'},
+  {d:1, act:'교제 및 나눔', task:'이동 안내', a:['*상윤','영현','지연','하경'], loc:'본당', time:'24:00 ~'},
+  {d:1, act:'교제 및 나눔', task:'자리 정리', a:[], e:'다같이', loc:'식당', time:'24:00 ~'},
+  {d:2, act:'아침 식사', task:'식사 안내', a:['*상윤'], loc:'세미나실', time:'~ 09:00'},
+  {d:2, act:'QT', task:'진행', a:['*선호'], loc:'세미나실', time:'09:00 ~ 10:00'},
+  {d:2, act:'QT', task:'QT 참여', a:[], e:'다같이', time:'09:00 ~ 10:00'},
+  {d:2, act:'Awake Talk Quest', task:'활동 진행', a:['*영현'], loc:'세미나실', time:'10:00 ~ 12:00'},
+  {d:2, act:'Awake Talk Quest', task:'보조 및 참여', a:['하경','혜린','선호'], loc:'세미나실', time:'10:00 ~ 12:00'},
+  {d:2, act:'Awake Talk Quest', task:'얼음 원정대', a:['*지연','예진','샘','상윤'], loc:'외부', note:'빙수 재료 미리 못 살 경우 출발', time:'10:00 ~ 12:00'},
+  {d:2, act:'Awake Together', task:'오프닝 진행', a:['*영현'], loc:'세미나실', time:'13:30 ~ 16:30'},
+  {d:2, act:'Awake Together', task:'슈퍼 바이블 퀘스트', a:['하경'], loc:'소망의집 201호', time:'13:30 ~ 16:30'},
+  {d:2, act:'Awake Together', task:"어둠을 '깨'는 빛의 컬링", a:['선호'], loc:'소망의집 202호', time:'13:30 ~ 16:30'},
+  {d:2, act:'Awake Together', task:'잘잘잘', a:['영현'], loc:'세미나실', time:'13:30 ~ 16:30'},
+  {d:2, act:'Awake Together', task:'욕망을 깨는 왈츠', a:['혜린'], loc:'본당', time:'13:30 ~ 16:30'},
+  {d:2, act:'Awake Together', task:'발씻죄씻', a:['상윤'], loc:'식당앞', time:'13:30 ~ 16:30'},
+  {d:2, act:'Awake Together', task:'타임키퍼 및 다음 활동 준비', a:['지연','예진','샘'], loc:'식당', time:'13:30 ~ 16:30'},
+  {d:2, act:'Sweet Break & Quest', task:'결과 및 미션 안내', a:['*선호','영현','하경','혜린'], loc:'본당', time:'16:30 ~ 17:00'},
+  {d:2, act:'Sweet Break & Quest', task:'빙수 제작 및 배부', a:['*상윤','예진','지연','샘'], loc:'식당', time:'16:30 ~ 17:00'},
+  {d:2, act:'휴식', task:'이전 활동 정리', a:[], e:'다같이', loc:'식당', time:'17:00 ~ 18:00'},
+  {d:2, act:'휴식', task:'휴식', a:[], e:'다같이', time:'17:00 ~ 18:00'},
+  {d:2, act:'저녁 식사', task:'식사 안내', a:['*상윤'], time:'18:00 ~ 19:00'},
+  {d:2, act:'집회', task:'예배 참여', a:[], e:'다같이', loc:'본당', time:'19:30 ~ 21:00'},
+  {d:2, act:'집회', task:'야식 받기', a:['*하경','혜린','선호','상윤'], loc:'식당', time:'19:30 ~ 21:00'},
+  {d:2, act:'교제 및 나눔', task:'야식 제공', a:[], e:'다같이', loc:'식당', time:'21:00 ~'},
+  {d:3, act:'QT', task:'진행', a:['상윤'], loc:'세미나실', time:'09:00 ~ 10:00'},
+  {d:3, act:'아점식사', task:'식사 안내', a:['상윤'], time:'10:00 ~ 11:00'},
+  {d:3, act:'아점식사', task:'김밥 원정대', a:['영현','예진','하경'], loc:'외부', time:'10:00 ~ 11:00'},
+  {d:3, act:'닫는예배', task:'청소 준비', a:[], e:'다같이', time:'11:00 ~ 12:00'},
+  {d:3, act:'청소', task:'청소', a:[], e:'다같이', time:'11:00 ~ 12:00', note:'12:00 ~ 13:30 귀가'},
 ];
 
 const LS_KEY = 'qt-retreat-roles-v1';
@@ -393,7 +402,9 @@ function renderSchedule(){
       g.items.push(x);
     }
     for(const g of acts){
+      const gTime = g.items.map(x => x.t.time).find(Boolean);
       html += `<div class="act"><div class="act-head"><span class="act-name">${esc(g.name)}</span>
+        ${gTime ? `<span class="act-time">${esc(gTime)}</span>` : ''}
         <button class="add-btn" data-add-day="${d}" data-add-act="${esc(g.name)}">+ 할일 추가</button></div>`;
       for(const {t,i} of g.items){
         const sorted = [...(t.a||[])].sort((x,y)=>(y.startsWith('*')?1:0)-(x.startsWith('*')?1:0));
@@ -436,7 +447,7 @@ function renderPeople(){
         html += `<div class="p-day">${d}일차 · ${DAYS[d]}</div>`;
         for(const t of dayMine){
           const lead = (t.a||[]).some(a => a === '*' + p.short);
-          const sub = [t.act, t.loc].filter(Boolean).join(' · ');
+          const sub = [t.time, t.act, t.loc].filter(Boolean).join(' · ');
           html += `<div class="p-task"><span class="p-dot" style="background:${p.color}"></span>
             <div><span class="p-task-name">${esc(t.task)}${lead ? '<span class="lead-star">★</span>' : ''}</span>
             <div class="p-task-sub">${esc(sub)}</div></div></div>`;
@@ -503,11 +514,12 @@ function refreshActList(){
 }
 function openTaskDlg(idx, presetDay, presetAct){
   editIndex = idx;
-  const t = idx != null ? tasks[idx] : {d:presetDay || 1, act:presetAct || '', task:'', a:[], loc:'', note:'', e:''};
+  const t = idx != null ? tasks[idx] : {d:presetDay || 1, act:presetAct || '', task:'', a:[], time:'', loc:'', note:'', e:''};
   document.getElementById('dlgTitle').textContent = idx != null ? '할일 수정' : '할일 추가';
   document.getElementById('fDay').value = t.d;
   document.getElementById('fAct').value = t.act;
   document.getElementById('fTask').value = t.task;
+  document.getElementById('fTime').value = t.time || '';
   document.getElementById('fLoc').value = t.loc || '';
   document.getElementById('fNote').value = t.note || '';
   document.getElementById('fEvery').value = t.e || '';
@@ -538,6 +550,7 @@ document.getElementById('taskForm').addEventListener('submit', () => {
     act: document.getElementById('fAct').value.trim(),
     task: document.getElementById('fTask').value.trim(),
     a,
+    time: document.getElementById('fTime').value.trim(),
     loc: document.getElementById('fLoc').value.trim(),
     note: document.getElementById('fNote').value.trim(),
   };
