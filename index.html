@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<title>여름 수련회 역할 분담</title>
+<style>
+  :root{
+    --ink:#242b42; --muted:#6e7180; --faint:#9a9cab;
+    --bg:#f4f3ef; --card:#ffffff; --line:#e5e3dc;
+    --accent:#d96c2f; --accent-soft:#faeade;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Pretendard Variable',Pretendard,'Apple SD Gothic Neo','Noto Sans KR',-apple-system,sans-serif;
+    background:var(--bg); color:var(--ink);
+    font-size:15px; line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+  button{font:inherit; cursor:pointer}
+
+  /* ── header ── */
+  header{
+    position:sticky; top:0; z-index:20;
+    background:rgba(244,243,239,.92); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);
+  }
+  .head-in{max-width:860px; margin:0 auto; padding:14px 20px 0}
+  .eyebrow{
+    font-size:11px; letter-spacing:.14em; color:var(--accent);
+    font-weight:700; text-transform:uppercase;
+  }
+  h1{margin:2px 0 0; font-size:22px; font-weight:800; letter-spacing:-.01em}
+  .dates{color:var(--muted); font-size:13px; margin-top:2px; font-variant-numeric:tabular-nums}
+  .head-row{display:flex; align-items:flex-end; justify-content:space-between; gap:12px; flex-wrap:wrap}
+  .toolbar{display:flex; gap:6px; padding-bottom:10px}
+  .tool-btn{
+    border:1px solid var(--line); background:var(--card); color:var(--muted);
+    border-radius:8px; padding:5px 11px; font-size:12.5px; font-weight:600;
+  }
+  .tool-btn:hover{color:var(--ink)}
+  .tool-btn.on{background:var(--ink); border-color:var(--ink); color:#fff}
+  .tool-btn:focus-visible,.tab:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+  .tabs{display:flex; gap:22px; margin-top:8px}
+  .tab{
+    background:none; border:none; padding:8px 2px 10px; font-size:14.5px; font-weight:700;
+    color:var(--faint); border-bottom:2.5px solid transparent; margin-bottom:-1px;
+  }
+  .tab.active{color:var(--ink); border-color:var(--accent)}
+
+  main{max-width:860px; margin:0 auto; padding:22px 20px 80px}
+
+  .dirty-note{
+    display:none; align-items:center; gap:8px; margin-bottom:16px;
+    background:var(--accent-soft); border:1px solid #eeceb2; border-radius:10px;
+    padding:8px 14px; font-size:13px; color:#8a4a1d;
+  }
+  .dirty-note.show{display:flex}
+  .dirty-note button{margin-left:auto; border:none; background:none; color:#8a4a1d; font-weight:700; font-size:12.5px; text-decoration:underline}
+
+  /* ── schedule view ── */
+  .day{margin-bottom:34px}
+  .day-head{display:flex; align-items:baseline; gap:10px; margin-bottom:12px}
+  .day-num{
+    font-size:13px; font-weight:800; color:#fff; background:var(--ink);
+    border-radius:7px; padding:3px 9px; letter-spacing:.02em;
+  }
+  .day-date{font-size:17px; font-weight:800; font-variant-numeric:tabular-nums}
+  .act{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    margin-bottom:12px; overflow:hidden;
+  }
+  .act-head{
+    display:flex; align-items:center; gap:8px;
+    padding:10px 16px; border-bottom:1px solid var(--line);
+    background:#fbfaf7;
+  }
+  .act-name{font-weight:800; font-size:14.5px}
+  .add-btn{
+    display:none; margin-left:auto; border:1px dashed #cfccc2; background:none;
+    color:var(--muted); border-radius:7px; padding:2px 9px; font-size:12px; font-weight:600;
+  }
+  body.editing .add-btn{display:inline-block}
+  .add-btn:hover{color:var(--accent); border-color:var(--accent)}
+
+  .task{
+    display:flex; gap:12px; padding:11px 16px; border-bottom:1px solid #f0eee8;
+    align-items:flex-start;
+  }
+  .task:last-child{border-bottom:none}
+  .task-main{flex:1; min-width:0}
+  .task-name{font-weight:650; font-size:14.5px}
+  .task-meta{display:flex; flex-wrap:wrap; gap:6px; margin-top:5px; align-items:center}
+  .task-note{font-size:12.5px; color:var(--muted); margin-top:4px}
+  .task-note::before{content:"— "}
+
+  .chip{
+    display:inline-flex; align-items:center; gap:3px;
+    font-size:12px; font-weight:700; border-radius:999px; padding:2px 9px;
+    color:#fff; line-height:1.5;
+  }
+  .chip .star{font-size:10px}
+  .chip.everyone{background:none; color:var(--ink); border:1.5px solid var(--ink)}
+  .chip.unassigned{background:none; color:#b0392e; border:1.5px dashed #d29089}
+  .loc{
+    font-size:12px; color:var(--muted); background:#f1efe9; border-radius:6px;
+    padding:2px 8px; font-weight:600;
+  }
+  .loc::before{content:"📍 "; font-size:10.5px}
+
+  .row-edit{display:none; gap:4px; flex-shrink:0; padding-top:1px}
+  body.editing .row-edit{display:flex}
+  .mini{
+    border:1px solid var(--line); background:var(--card); border-radius:7px;
+    width:28px; height:28px; font-size:13px; color:var(--muted);
+    display:inline-flex; align-items:center; justify-content:center; padding:0;
+  }
+  .mini:hover{color:var(--ink); border-color:#c9c6bc}
+  .mini.del:hover{color:#b0392e; border-color:#d29089}
+
+  /* ── people view ── */
+  .people-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:14px}
+  @media (max-width:800px){.people-grid{grid-template-columns:1fr}}
+  .person{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    overflow:hidden;
+  }
+  .person-head{
+    display:flex; align-items:center; gap:10px; padding:13px 16px;
+    border-bottom:1px solid var(--line);
+  }
+  .avatar{
+    width:34px; height:34px; border-radius:50%; color:#fff;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:800; font-size:13px; flex-shrink:0;
+  }
+  .person-name{font-weight:800; font-size:15.5px}
+  .arrive{
+    font-size:11.5px; color:var(--muted); background:#f1efe9;
+    border-radius:6px; padding:2px 8px; font-weight:600;
+  }
+  .p-count{margin-left:auto; font-size:12px; color:var(--faint); font-weight:700; font-variant-numeric:tabular-nums}
+  .p-day{padding:9px 16px 4px; font-size:11.5px; font-weight:800; color:var(--faint); letter-spacing:.06em}
+  .p-task{display:flex; gap:9px; padding:7px 16px 8px; border-bottom:1px solid #f5f3ee; align-items:baseline}
+  .p-task:last-child{border-bottom:none}
+  .p-dot{width:7px; height:7px; border-radius:50%; flex-shrink:0; position:relative; top:-1px}
+  .p-task-name{font-weight:650; font-size:13.5px}
+  .p-task-name .lead-star{color:var(--accent); font-size:11px; margin-left:2px}
+  .p-task-sub{font-size:12px; color:var(--muted)}
+  .p-empty{padding:14px 16px 18px; color:var(--faint); font-size:13px}
+  .legend{
+    margin-top:20px; color:var(--faint); font-size:12.5px; text-align:center;
+  }
+
+  /* ── dialogs ── */
+  dialog{
+    border:none; border-radius:16px; padding:0; max-width:520px; width:calc(100vw - 40px);
+    box-shadow:0 24px 60px rgba(30,32,50,.25);
+  }
+  dialog::backdrop{background:rgba(30,32,50,.4)}
+  .dlg-in{padding:22px 24px}
+  .dlg-title{font-size:17px; font-weight:800; margin:0 0 16px}
+  .field{margin-bottom:13px}
+  .field label{display:block; font-size:12px; font-weight:700; color:var(--muted); margin-bottom:4px}
+  .field input,.field select,.field textarea{
+    width:100%; border:1px solid var(--line); border-radius:9px; padding:8px 11px;
+    font:inherit; font-size:14px; background:#fbfaf7; color:var(--ink);
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--accent); outline-offset:-1px}
+  .field-row{display:flex; gap:10px}
+  .field-row .field{flex:1}
+  .assign-chips{display:flex; flex-wrap:wrap; gap:6px}
+  .a-chip{
+    border:1.5px solid var(--line); background:#fff; border-radius:999px;
+    padding:4px 12px; font-size:13px; font-weight:700; color:var(--muted);
+  }
+  .a-chip.pick{color:#fff; border-color:transparent}
+  .hint{font-size:11.5px; color:var(--faint); margin-top:6px}
+  .dlg-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:20px}
+  .btn{
+    border-radius:9px; padding:8px 16px; font-size:13.5px; font-weight:700;
+    border:1px solid var(--line); background:#fff; color:var(--muted);
+  }
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff}
+  .btn.primary:hover{background:#c65f24}
+  textarea.json{font-family:ui-monospace,Menlo,monospace; font-size:12px; height:180px; resize:vertical}
+
+  @media (prefers-reduced-motion:no-preference){
+    .view{animation:fade .18s ease}
+    @keyframes fade{from{opacity:0; transform:translateY(4px)}to{opacity:1; transform:none}}
+  }
+</style>
+
+<header>
+  <div class="head-in">
+    <div class="head-row">
+      <div>
+        <div class="eyebrow">Awake · Summer Retreat</div>
+        <h1>여름 수련회 역할 분담</h1>
+        <div class="dates">7/16 (목) — 7/18 (토) · 8명</div>
+      </div>
+      <div class="toolbar">
+        <button class="tool-btn" id="editToggle">✏️ 편집</button>
+        <button class="tool-btn" id="exportBtn">내보내기</button>
+        <button class="tool-btn" id="importBtn">가져오기</button>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab active" data-view="schedule">📅 일정별</button>
+      <button class="tab" data-view="people">👤 담당자별</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="dirty-note" id="dirtyNote">
+    ✏️ 이 브라우저에서 수정된 버전을 보고 있어요. 수정 내용은 본인에게만 보입니다 — 확정하려면 내보내기로 공유해 주세요.
+    <button id="resetBtn">원본으로 되돌리기</button>
+  </div>
+  <section class="view" id="view-schedule"></section>
+  <section class="view" id="view-people" hidden></section>
+  <p class="legend">★ 메인 담당 · 편집 내용은 이 브라우저에만 저장됩니다</p>
+</main>
+
+<dialog id="taskDlg">
+  <form class="dlg-in" method="dialog" id="taskForm">
+    <h2 class="dlg-title" id="dlgTitle">할일 수정</h2>
+    <div class="field-row">
+      <div class="field">
+        <label for="fDay">날짜</label>
+        <select id="fDay">
+          <option value="1">7/16 (1일차)</option>
+          <option value="2">7/17 (2일차)</option>
+          <option value="3">7/18 (3일차)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="fAct">활동</label>
+        <input id="fAct" list="actList" required autocomplete="off">
+        <datalist id="actList"></datalist>
+      </div>
+    </div>
+    <div class="field">
+      <label for="fTask">할일</label>
+      <input id="fTask" required autocomplete="off">
+    </div>
+    <div class="field-row">
+      <div class="field">
+        <label for="fLoc">장소</label>
+        <input id="fLoc" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="fEvery">전원 참여</label>
+        <select id="fEvery">
+          <option value="">아니요 — 담당자 지정</option>
+          <option value="다같이">다같이</option>
+          <option value="나머지">나머지</option>
+        </select>
+      </div>
+    </div>
+    <div class="field" id="assignField">
+      <label>담당자</label>
+      <div class="assign-chips" id="assignChips"></div>
+      <div class="hint">한 번 누르면 담당, 두 번 누르면 메인 담당(★), 세 번 누르면 해제</div>
+    </div>
+    <div class="field">
+      <label for="fNote">비고</label>
+      <input id="fNote" autocomplete="off">
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="dlgCancel">취소</button>
+      <button type="submit" class="btn primary">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="jsonDlg">
+  <div class="dlg-in">
+    <h2 class="dlg-title" id="jsonTitle">내보내기</h2>
+    <div class="field">
+      <textarea class="json" id="jsonText" spellcheck="false"></textarea>
+      <div class="hint" id="jsonHint"></div>
+    </div>
+    <div class="dlg-actions">
+      <button type="button" class="btn" id="jsonClose">닫기</button>
+      <button type="button" class="btn primary" id="jsonAction">복사</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const PEOPLE = [
+  {short:'상윤', name:'이상윤', time:'3시',    color:'#5468c4'},
+  {short:'예진', name:'오예진', time:'3시',    color:'#d8626f'},
+  {short:'영현', name:'전영현', time:'5시',    color:'#2e9e8f'},
+  {short:'지연', name:'신지연', time:'6시 반', color:'#8a63c9'},
+  {short:'선호', name:'김선호', time:'8시',    color:'#3e8dc4'},
+  {short:'샘',   name:'이샘',   time:'7시',    color:'#7a9a3f'},
+  {short:'하경', name:'최하경', time:'5시 반', color:'#c9822b'},
+  {short:'혜린', name:'정혜린', time:'5시 반', color:'#c25ba4'},
+];
+const DAYS = {1:'7/16 (목)', 2:'7/17 (금)', 3:'7/18 (토)'};
+
+// a: 담당자 배열, '*' 접두 = 메인 담당. e: '다같이' | '나머지' (전원 참여)
+const DEFAULT_TASKS = [
+  {d:1, act:'사전준비', task:'숙소 실사', a:[]},
+  {d:1, act:'사전준비', task:'분리수거 설치', a:[]},
+  {d:1, act:'사전준비', task:'방호수 부착', a:[]},
+  {d:1, act:'사전준비', task:'데코 마무리', a:[]},
+  {d:1, act:'접수 안내', task:'명단 확인 및 조 안내', a:['예진'], loc:'세미나실'},
+  {d:1, act:'접수 안내', task:'이메일 확인 및 앱 가이드', a:['영현']},
+  {d:1, act:'접수 안내', task:'키트 및 이름표 배부', a:['혜린']},
+  {d:1, act:'접수 안내', task:'티셔츠 배부', a:['하경']},
+  {d:1, act:'접수 안내', task:'기도 제목 받기 및 조별 배치', a:['상윤']},
+  {d:1, act:'아이스브레이킹', task:'활동 진행', a:['*영현'], loc:'세미나실'},
+  {d:1, act:'아이스브레이킹', task:'활동 보조', a:[], e:'나머지'},
+  {d:1, act:'집회', task:'후발대 접수', a:['*지연','선호','샘'], loc:'세미나실', note:'상황에 따라 바로 집회 참여'},
+  {d:1, act:'집회', task:'예배 참여', a:[], e:'다같이', loc:'본당'},
+  {d:1, act:'교제 및 나눔', task:'야식 준비', a:['*예진','혜린','샘','선호'], loc:'식당'},
+  {d:1, act:'교제 및 나눔', task:'이동 안내', a:['*상윤','영현','지연','하경'], loc:'본당'},
+  {d:1, act:'교제 및 나눔', task:'자리 정리', a:[], e:'다같이', loc:'식당'},
+  {d:2, act:'아침 식사', task:'식사 안내', a:['*상윤'], loc:'세미나실'},
+  {d:2, act:'QT', task:'진행', a:['*선호'], loc:'세미나실'},
+  {d:2, act:'QT', task:'QT 참여', a:[], e:'다같이'},
+  {d:2, act:'Awake Talk Quest', task:'활동 진행', a:['*영현'], loc:'세미나실'},
+  {d:2, act:'Awake Talk Quest', task:'보조 및 참여', a:['하경','혜린','선호'], loc:'세미나실'},
+  {d:2, act:'Awake Talk Quest', task:'얼음 원정대', a:['*지연','예진','샘','상윤'], loc:'외부', note:'빙수 재료 미리 못 살 경우 출발'},
+  {d:2, act:'Awake Together', task:'오프닝 진행', a:['*영현'], loc:'세미나실'},
+  {d:2, act:'Awake Together', task:'슈퍼 바이블 퀘스트', a:['하경'], loc:'소망의집 201호'},
+  {d:2, act:'Awake Together', task:"어둠을 '깨'는 빛의 컬링", a:['선호'], loc:'소망의집 202호'},
+  {d:2, act:'Awake Together', task:'잘잘잘', a:['영현'], loc:'세미나실'},
+  {d:2, act:'Awake Together', task:'욕망을 깨는 왈츠', a:['혜린'], loc:'본당'},
+  {d:2, act:'Awake Together', task:'발씻죄씻', a:['상윤'], loc:'식당앞'},
+  {d:2, act:'Awake Together', task:'타임키퍼 및 다음 활동 준비', a:['지연','예진','샘'], loc:'식당'},
+  {d:2, act:'Sweet Break & Quest', task:'결과 및 미션 안내', a:['*선호','영현','하경','혜린'], loc:'본당'},
+  {d:2, act:'Sweet Break & Quest', task:'빙수 제작 및 배부', a:['*상윤','예진','지연','샘'], loc:'식당'},
+  {d:2, act:'휴식', task:'이전 활동 정리', a:[], e:'다같이', loc:'식당'},
+  {d:2, act:'휴식', task:'휴식', a:[], e:'다같이'},
+  {d:2, act:'저녁 식사', task:'식사 안내', a:['*상윤']},
+  {d:2, act:'집회', task:'예배 참여', a:[], e:'다같이', loc:'본당'},
+  {d:2, act:'집회', task:'야식 받기', a:['*하경','혜린','선호','상윤'], loc:'식당'},
+  {d:2, act:'교제 및 나눔', task:'야식 제공', a:[], e:'다같이', loc:'식당'},
+  {d:3, act:'QT', task:'진행', a:['상윤'], loc:'세미나실'},
+  {d:3, act:'아점식사', task:'식사 안내', a:['상윤']},
+  {d:3, act:'아점식사', task:'김밥 원정대', a:['영현','예진','하경'], loc:'외부'},
+  {d:3, act:'닫는예배', task:'청소 준비', a:[], e:'다같이'},
+  {d:3, act:'청소', task:'청소', a:[], e:'다같이'},
+];
+
+const LS_KEY = 'qt-retreat-roles-v1';
+let tasks, isDirty = false;
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS_KEY);
+    if(raw){ tasks = JSON.parse(raw); isDirty = true; return; }
+  }catch(e){}
+  tasks = JSON.parse(JSON.stringify(DEFAULT_TASKS));
+  isDirty = false;
+}
+function persist(){
+  localStorage.setItem(LS_KEY, JSON.stringify(tasks));
+  isDirty = true;
+  render();
+}
+function personOf(short){ return PEOPLE.find(p => p.short === short); }
+function parseA(s){ return s.startsWith('*') ? {short:s.slice(1), lead:true} : {short:s, lead:false}; }
+function esc(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ── rendering ── */
+function chipHtml(aStr){
+  const {short, lead} = parseA(aStr);
+  const p = personOf(short);
+  const color = p ? p.color : '#888';
+  return `<span class="chip" style="background:${color}">${lead ? '<span class="star">★</span>' : ''}${esc(short)}</span>`;
+}
+function renderSchedule(){
+  const el = document.getElementById('view-schedule');
+  let html = '';
+  for(const d of [1,2,3]){
+    const dayTasks = tasks.map((t,i)=>({t,i})).filter(x => x.t.d === d);
+    if(!dayTasks.length) continue;
+    html += `<div class="day"><div class="day-head"><span class="day-num">${d}일차</span><span class="day-date">${DAYS[d]}</span></div>`;
+    const acts = [];
+    for(const x of dayTasks){
+      let g = acts.find(a => a.name === x.t.act);
+      if(!g){ g = {name:x.t.act, items:[]}; acts.push(g); }
+      g.items.push(x);
+    }
+    for(const g of acts){
+      html += `<div class="act"><div class="act-head"><span class="act-name">${esc(g.name)}</span>
+        <button class="add-btn" data-add-day="${d}" data-add-act="${esc(g.name)}">+ 할일 추가</button></div>`;
+      for(const {t,i} of g.items){
+        const sorted = [...(t.a||[])].sort((x,y)=>(y.startsWith('*')?1:0)-(x.startsWith('*')?1:0));
+        let chips;
+        if(t.e) chips = `<span class="chip everyone">${esc(t.e)}</span>`;
+        else if(!sorted.length) chips = `<span class="chip unassigned">담당 미정</span>`;
+        else chips = sorted.map(chipHtml).join('');
+        html += `<div class="task"><div class="task-main">
+          <div class="task-name">${esc(t.task)}</div>
+          <div class="task-meta">${chips}${t.loc ? `<span class="loc">${esc(t.loc)}</span>` : ''}</div>
+          ${t.note ? `<div class="task-note">${esc(t.note)}</div>` : ''}
+        </div>
+        <div class="row-edit">
+          <button class="mini" data-edit="${i}" aria-label="수정">✎</button>
+          <button class="mini del" data-del="${i}" aria-label="삭제">✕</button>
+        </div></div>`;
+      }
+      html += `</div>`;
+    }
+    html += `</div>`;
+  }
+  el.innerHTML = html;
+}
+function renderPeople(){
+  const el = document.getElementById('view-people');
+  let html = '<div class="people-grid">';
+  for(const p of PEOPLE){
+    const mine = tasks.filter(t => (t.a||[]).some(a => parseA(a).short === p.short));
+    html += `<div class="person"><div class="person-head">
+      <span class="avatar" style="background:${p.color}">${esc(p.short)}</span>
+      <span class="person-name">${esc(p.name)}</span>
+      <span class="arrive">첫날 ${esc(p.time)} 도착</span>
+      <span class="p-count">${mine.length}건</span></div>`;
+    if(!mine.length){
+      html += `<div class="p-empty">배정된 개인 업무가 없어요</div>`;
+    }else{
+      for(const d of [1,2,3]){
+        const dayMine = mine.filter(t => t.d === d);
+        if(!dayMine.length) continue;
+        html += `<div class="p-day">${d}일차 · ${DAYS[d]}</div>`;
+        for(const t of dayMine){
+          const lead = (t.a||[]).some(a => a === '*' + p.short);
+          const sub = [t.act, t.loc].filter(Boolean).join(' · ');
+          html += `<div class="p-task"><span class="p-dot" style="background:${p.color}"></span>
+            <div><span class="p-task-name">${esc(t.task)}${lead ? '<span class="lead-star">★</span>' : ''}</span>
+            <div class="p-task-sub">${esc(sub)}</div></div></div>`;
+        }
+      }
+    }
+    html += `</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+function render(){
+  renderSchedule();
+  renderPeople();
+  document.getElementById('dirtyNote').classList.toggle('show', isDirty);
+}
+
+/* ── tabs & edit mode ── */
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
+    document.getElementById('view-schedule').hidden = tab.dataset.view !== 'schedule';
+    document.getElementById('view-people').hidden = tab.dataset.view !== 'people';
+  });
+});
+const editToggle = document.getElementById('editToggle');
+editToggle.addEventListener('click', () => {
+  document.body.classList.toggle('editing');
+  editToggle.classList.toggle('on', document.body.classList.contains('editing'));
+});
+
+/* ── task dialog ── */
+const dlg = document.getElementById('taskDlg');
+let editIndex = null;   // null = 새 할일
+let assignState = {};   // short → 0 없음 | 1 담당 | 2 메인
+
+function buildAssignChips(){
+  const box = document.getElementById('assignChips');
+  box.innerHTML = '';
+  for(const p of PEOPLE){
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'a-chip';
+    b.dataset.short = p.short;
+    box.appendChild(b);
+    b.addEventListener('click', () => {
+      assignState[p.short] = ((assignState[p.short] || 0) + 1) % 3;
+      paintChips();
+    });
+  }
+}
+function paintChips(){
+  document.querySelectorAll('.a-chip').forEach(b => {
+    const p = personOf(b.dataset.short);
+    const st = assignState[p.short] || 0;
+    b.classList.toggle('pick', st > 0);
+    b.style.background = st > 0 ? p.color : '';
+    b.textContent = (st === 2 ? '★ ' : '') + p.short;
+  });
+}
+function refreshActList(){
+  const seen = [...new Set(tasks.map(t => t.act))];
+  document.getElementById('actList').innerHTML = seen.map(a => `<option value="${esc(a)}">`).join('');
+}
+function openTaskDlg(idx, presetDay, presetAct){
+  editIndex = idx;
+  const t = idx != null ? tasks[idx] : {d:presetDay || 1, act:presetAct || '', task:'', a:[], loc:'', note:'', e:''};
+  document.getElementById('dlgTitle').textContent = idx != null ? '할일 수정' : '할일 추가';
+  document.getElementById('fDay').value = t.d;
+  document.getElementById('fAct').value = t.act;
+  document.getElementById('fTask').value = t.task;
+  document.getElementById('fLoc').value = t.loc || '';
+  document.getElementById('fNote').value = t.note || '';
+  document.getElementById('fEvery').value = t.e || '';
+  assignState = {};
+  for(const a of (t.a || [])){
+    const {short, lead} = parseA(a);
+    assignState[short] = lead ? 2 : 1;
+  }
+  refreshActList();
+  paintChips();
+  syncEveryone();
+  dlg.showModal();
+}
+function syncEveryone(){
+  const on = !!document.getElementById('fEvery').value;
+  document.getElementById('assignField').style.opacity = on ? .35 : 1;
+  document.getElementById('assignField').style.pointerEvents = on ? 'none' : '';
+}
+document.getElementById('fEvery').addEventListener('change', syncEveryone);
+document.getElementById('dlgCancel').addEventListener('click', () => dlg.close());
+document.getElementById('taskForm').addEventListener('submit', () => {
+  const every = document.getElementById('fEvery').value;
+  const a = every ? [] : PEOPLE
+    .filter(p => assignState[p.short] > 0)
+    .map(p => (assignState[p.short] === 2 ? '*' : '') + p.short);
+  const t = {
+    d: +document.getElementById('fDay').value,
+    act: document.getElementById('fAct').value.trim(),
+    task: document.getElementById('fTask').value.trim(),
+    a,
+    loc: document.getElementById('fLoc').value.trim(),
+    note: document.getElementById('fNote').value.trim(),
+  };
+  if(every) t.e = every;
+  if(editIndex != null) tasks[editIndex] = t;
+  else{
+    // 같은 날짜·활동의 마지막 항목 뒤에 삽입해 그룹이 유지되게 함
+    let at = tasks.length;
+    for(let i = tasks.length - 1; i >= 0; i--){
+      if(tasks[i].d === t.d && tasks[i].act === t.act){ at = i + 1; break; }
+    }
+    tasks.splice(at, 0, t);
+  }
+  persist();
+});
+
+/* ── list interactions (delegated) ── */
+document.querySelector('main').addEventListener('click', e => {
+  const edit = e.target.closest('[data-edit]');
+  if(edit) return openTaskDlg(+edit.dataset.edit);
+  const del = e.target.closest('[data-del]');
+  if(del){
+    const t = tasks[+del.dataset.del];
+    if(confirm(`"${t.task}" 할일을 삭제할까요?`)){
+      tasks.splice(+del.dataset.del, 1);
+      persist();
+    }
+    return;
+  }
+  const add = e.target.closest('[data-add-day]');
+  if(add) openTaskDlg(null, +add.dataset.addDay, add.dataset.addAct);
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  if(!confirm('수정 내용을 모두 버리고 원본으로 되돌릴까요?')) return;
+  localStorage.removeItem(LS_KEY);
+  load();
+  render();
+});
+
+/* ── export / import ── */
+const jsonDlg = document.getElementById('jsonDlg');
+let jsonMode = 'export';
+document.getElementById('exportBtn').addEventListener('click', () => {
+  jsonMode = 'export';
+  document.getElementById('jsonTitle').textContent = '내보내기';
+  document.getElementById('jsonHint').textContent = '아래 내용을 복사해서 담당자에게 보내면 확정본에 반영할 수 있어요.';
+  document.getElementById('jsonAction').textContent = '복사';
+  const ta = document.getElementById('jsonText');
+  ta.value = JSON.stringify(tasks, null, 1);
+  ta.readOnly = true;
+  jsonDlg.showModal();
+});
+document.getElementById('importBtn').addEventListener('click', () => {
+  jsonMode = 'import';
+  document.getElementById('jsonTitle').textContent = '가져오기';
+  document.getElementById('jsonHint').textContent = '공유받은 JSON을 붙여넣고 적용을 누르세요. 현재 내용을 덮어씁니다.';
+  document.getElementById('jsonAction').textContent = '적용';
+  const ta = document.getElementById('jsonText');
+  ta.value = '';
+  ta.readOnly = false;
+  jsonDlg.showModal();
+  ta.focus();
+});
+document.getElementById('jsonClose').addEventListener('click', () => jsonDlg.close());
+document.getElementById('jsonAction').addEventListener('click', () => {
+  const ta = document.getElementById('jsonText');
+  if(jsonMode === 'export'){
+    ta.select();
+    const done = () => {
+      document.getElementById('jsonAction').textContent = '복사됨 ✓';
+      setTimeout(() => { document.getElementById('jsonAction').textContent = '복사'; }, 1500);
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(ta.value).then(done, () => { document.execCommand('copy'); done(); });
+    }else{ document.execCommand('copy'); done(); }
+  }else{
+    try{
+      const parsed = JSON.parse(ta.value);
+      if(!Array.isArray(parsed)) throw new Error();
+      tasks = parsed;
+      persist();
+      jsonDlg.close();
+    }catch(e){
+      document.getElementById('jsonHint').textContent = 'JSON 형식이 올바르지 않아요. 내보내기로 복사한 내용을 그대로 붙여넣어 주세요.';
+    }
+  }
+});
+
+buildAssignChips();
+load();
+render();
+</script>
+
+</body>
+</html>
